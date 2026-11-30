@@ -41,8 +41,11 @@ One DS18B20 is reserved as an ambient-air sensor on candidate GPIO17, with a 4.7
 ## Source layout
 
 - include/BoardPins.h — candidate SOUL GPIO allocation
-- src/main.cpp — deterministic display bring-up test
-- platformio.ini — independent PlatformIO environment
+- include/FaceState.h, FaceEngine.h, FaceRenderer.h — character state and rendering interfaces
+- include/FaceProtocolAdapter.h — bounded protocol 0.1 JSON-to-face-state adapter
+- src/face/ — face animation, rendering and protocol adapter implementation
+- src/main.cpp — deterministic display bring-up test; face engine remains intentionally inactive
+- platformio.ini — independent PlatformIO environment and pinned libraries
 
 The display test draws color bars, a border and diagnostic text. It is not the SOUL character renderer yet. The next firmware milestone replaces the diagnostic screen with the first animated face only after the physical display test passes.
 

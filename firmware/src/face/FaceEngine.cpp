@@ -24,15 +24,19 @@ void FaceEngine::begin(uint32_t nowMs) {
 
 bool FaceEngine::setState(const FaceState& next, uint32_t nowMs) {
   if (next.sequence != 0 && next.sequence <= lastSequence_) return false;
+
+  const bool forceBlink = next.forceBlink;
   state_ = next;
+  state_.forceBlink = false; // One-shot event: consume it exactly once.
   state_.intensity = clamp01(state_.intensity);
   targetGazeX_ = clampSigned(state_.gazeX);
   targetGazeY_ = clampSigned(state_.gazeY);
   state_.gazeX = gazeXCurrent_;
   state_.gazeY = gazeYCurrent_;
   state_.mouthWeight = clamp01(state_.mouthWeight);
+
   if (next.sequence != 0) lastSequence_ = next.sequence;
-  if (state_.forceBlink) blinkRequested_ = true;
+  if (forceBlink) blinkRequested_ = true;
   (void)nowMs;
   return true;
 }
@@ -72,8 +76,10 @@ void FaceEngine::update(uint32_t nowMs) {
     state_.expiresAtMs = 0;
   }
 
-  gazeXCurrent_ = approach(gazeXCurrent_, targetGazeX_, 0.12f);
-  gazeYCurrent_ = approach(gazeYCurrent_, targetGazeY_, 0.12f);
+  // Time-based smoothing keeps gaze response consistent across frame rates.
+  const float blend = 1.0f - expf(-(float)elapsed / 85.0f);
+  gazeXCurrent_ = approach(gazeXCurrent_, targetGazeX_, blend);
+  gazeYCurrent_ = approach(gazeYCurrent_, targetGazeY_, blend);
   FaceState frameState = state_;
   frameState.gazeX = gazeXCurrent_;
   frameState.gazeY = gazeYCurrent_;

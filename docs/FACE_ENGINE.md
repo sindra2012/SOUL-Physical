@@ -26,16 +26,17 @@ Emotions: NEUTRAL, HAPPY, AFFECTIONATE, CURIOUS, SURPRISED, CONFUSED, SAD, CONCE
 
 Visemes: REST, A, E, O, U, MBP, FV.
 
-State and emotion are independent. For example, SPEAKING + AFFECTIONATE is valid. All normalized numeric inputs are clamped before rendering. A nonzero sequence must increase monotonically; stale state packets are rejected. expiresAtMs is a local monotonic deadline; zero means no expiry.
+State and emotion are independent. For example, SPEAKING + AFFECTIONATE is valid. All normalized numeric inputs are clamped before rendering. A nonzero sequence must increase monotonically; stale state packets are rejected. The protocol adapter converts a bounded TTL duration into a local monotonic deadline; remote UTC timestamps are never compared with the MCU clock. Expiry transitions to OFFLINE and closes the mouth.
 
 ## Rendering and timing
 
 - No heap allocation occurs in the animation path.
 - No full-screen canvas is allocated.
 - Renderer uses Adafruit_GFX primitives and display-local dirty rectangles.
-- Eye movement and blink are interpolated in the engine.
+- Eye movement uses time-based exponential smoothing, so gaze response is less dependent on frame rate.
+- Blink requests are consumed as one-shot events; scheduled blinks never alter conversational emotion.
 - The initial blink cadence has bounded deterministic jitter; it does not randomize emotion.
-- The initial implementation is a procedural visual prototype, not the final sprite atlas.
+- The initial implementation is a procedural visual prototype, not the final sprite atlas. The iris palette uses inferno red to align with SOUL's dark/red visual identity.
 - Target frame cadence must be measured on the actual panel. No FPS claim is made before hardware profiling.
 
 ## Sprite asset pipeline (next visual refinement)
@@ -50,4 +51,4 @@ The eye behavior audit used ElroyChenWI/esp32-robot-eyes as a reference for feat
 
 ## Safety / integration gate
 
-This engine is compiled as part of the SOUL firmware source tree but is not activated by the current display bring-up main. Do not flash or enable face mode until the exact ESP32-S3 board header and ST7789 module wiring have been verified and the display-only bring-up gate passes. HELLBOY source, checkpoints and firmware remain untouched.
+The Face Engine and bounded JSON protocol adapter are compiled as part of the SOUL firmware source tree but are not activated by the current display bring-up main. The adapter accepts only protocol 0.1 `character.face` envelopes (512-byte maximum, nesting depth four, sequence required, 1–60 second TTL). It does not open a network connection or implement authentication. Do not flash or enable face mode until the exact ESP32-S3 board header and ST7789 module wiring have been verified and the display-only bring-up gate passes. HELLBOY source, checkpoints and firmware remain untouched.
