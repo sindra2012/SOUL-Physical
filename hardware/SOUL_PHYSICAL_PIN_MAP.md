@@ -1,7 +1,7 @@
 # SOUL Physical — ESP32-S3 Hardware Pin Map
 
-**Status:** Candidate allocation derived from the HELLBOY V4.5 hardware-base implementation. Not approved for soldering or powering.  
-**Target:** ESP32-S3-N8R2 + 2.4-inch SPI ST7789 + TTP223.  
+**Status:** Candidate allocation derived from the HELLBOY V4.5 hardware-base implementation. Not approved for soldering or powering.
+**Target:** ESP32-S3-N8R2 + 2.4-inch SPI ST7789 + TTP223.
 **Isolation:** SOUL-only document. HELLBOY source, firmware, settings, checkpoints, archives and frozen releases remain untouched.
 
 ## Evidence inspected
@@ -36,6 +36,8 @@ The assignments below reflect firmware constants and build flags in that referen
 | Buzzer | 16 | Output | Optional feedback only | HELLBOY active-LOW; not needed for first milestone |
 | DFPlayer MCU RX | 21 | Input | Optional legacy audio module | HELLBOY build flag RX=21 |
 | DFPlayer MCU TX | 4 | Output | Optional legacy audio module | HELLBOY build flag TX=4 |
+| Ambient DS18B20 DATA | 17 | Bidirectional, 1-Wire | Room/ambient temperature | SOUL candidate only; validate exposed pad and add 4.7 kΩ pull-up to 3.3 V |
+| Future sensor reserve | 18 | TBD | Reserved for a later sensor or subsystem | Do not allocate until board and I2S design review |
 
 ### DFPlayer direction clarification
 
@@ -45,13 +47,34 @@ The HELLBOY build flags name ESP32-side UART pins:
 
 Do not reverse the connections based on module-side labels.
 
+## Ambient temperature sensor
+
+SOUL's first DS18B20 is allocated as a **candidate ambient-air temperature sensor** on GPIO17. The second former HELLBOY temperature GPIO (18) remains unassigned/reserved; SOUL does not inherit HELLBOY's engine-oil or transmission-temperature roles.
+
+Installation requirements:
+- Place the probe in ventilated room air, away from the ESP32, display backlight, regulator, amplifier and other heat sources.
+- Do not seal the probe inside the warm electronics enclosure if the intended reading is room temperature.
+- Use a 4.7 kΩ pull-up from DATA to 3.3 V for the 1-Wire bus, subject to the exact probe/module wiring.
+- Confirm probe type, cable condition, connector polarity and GPIO header label before connection.
+- Treat the reading as ambient temperature only after a side-by-side stability check against a trusted thermometer.
+
+The GPIO17 assignment is not physically validated and must not be wired until the exact board revision and exposed pad are confirmed.
+
 ## I2S and future audio reservation
 
-HELLBOY used GPIO17 and GPIO18 for two independent DS18B20 buses. SOUL does not need those temperature probes, so those GPIOs are candidates for future use, but no I2S pin is assigned yet.
-
-The future standalone audio subsystem needs microphone input and amplifier output. Reserve at least three suitable exposed GPIOs for BCLK, WS/LRCLK and data; full-duplex designs may share clocks only if the selected devices support it. Select exact pins after verifying the precise ESP32-S3 board revision and USB/debug routing. Do not assume GPIO19/20 are free because they are commonly used for native USB D-/D+ on ESP32-S3 boards.
+The future standalone audio subsystem needs microphone input and amplifier output. Reserve at least three suitable exposed GPIOs for BCLK, WS/LRCLK and data; full-duplex designs may share clocks only if the selected devices support it. Select exact pins after verifying the precise ESP32-S3 board revision and USB/debug routing. GPIO18 remains reserved and GPIO17 is currently the ambient sensor candidate; neither should be silently reassigned to I2S. Do not assume GPIO19/20 are free because they are commonly used for native USB D-/D+ on ESP32-S3 boards.
 
 No microphone, amplifier, speaker-output, or MCLK pin is approved here.
+
+## Wi-Fi and Bluetooth capability
+
+The ESP32-S3 provides 2.4 GHz Wi-Fi and Bluetooth Low Energy (BLE). SOUL should retain both as first-class, independently configurable communication transports:
+- Wi-Fi: preferred path for SOUL Core connectivity, WebSocket messaging, telemetry, audio streaming experiments and OTA.
+- BLE: provisioning, nearby mobile-app setup, lightweight control/status and diagnostics.
+- Define versioned application messages independently of either transport so the Core and face renderer do not depend on a specific radio.
+- Plan for Wi-Fi/BLE coexistence, reconnection, authentication, encrypted transport, bounded message sizes and graceful offline behavior.
+
+**Bluetooth limitation:** ESP32-S3 supports BLE, not Bluetooth Classic. Do not design classic Bluetooth A2DP headset/speaker audio around this MCU. For future full-duplex audio, evaluate Wi-Fi streaming or a dedicated audio subsystem; BLE remains useful for control and provisioning.
 
 ## First milestone — minimum wiring
 
@@ -60,7 +83,7 @@ Use only:
 2. ST7789 SPI: GPIO12 SCK, GPIO11 MOSI, GPIO10 CS, GPIO9 DC, GPIO14 RST, plus verified module power and ground.
 3. One TTP223 on GPIO5 only after display-only bring-up passes.
 
-Keep DS3231, microSD, DFPlayer, buzzer, microphone, amplifier and automotive power disconnected during the first display test. Add optional modules one at a time.
+Keep DS18B20, DS3231, microSD, DFPlayer, buzzer, microphone, amplifier and automotive power disconnected during the first display test. Add optional modules one at a time.
 
 ## Electrical and safety gates
 
