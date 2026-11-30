@@ -45,11 +45,13 @@ jobs:
             echo "Environment: soul-display-bringup"
             echo "Board target: ESP32-S3 DevKitC-1 / ESP32-S3-N8R2"
             echo "Flash size: 8MB"
+            echo "Flash method: PlatformIO esptool upload; use the matching environment and generated upload offsets."
             echo "Build commit: $GITHUB_SHA"
             echo "Build timestamp (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "Images:"
             ls -lh ./*.bin
             echo "Checksums: SHA256SUMS.txt"
+            echo "Local upload command: pio run -d firmware -e soul-display-bringup -t upload --upload-port COMx"
           } > MANIFEST.txt
       - name: Upload flash-ready firmware artifact
         uses: actions/upload-artifact@v4
