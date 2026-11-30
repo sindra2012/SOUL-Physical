@@ -1,0 +1,43 @@
+# Build outputs
+.pio/
+build/
+dist/
+out/
+*.elf
+*.bin
+*.hex
+*.map
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Local secrets/config
+.env
+.env.*
+!.env.example
+secrets/
+private/
+credentials.json
+wifi_credentials.h
+config.local.*
+*.pem
+*.key
+
+# Logs and generated data
+*.log
+*.csv
+*.wav
+*.mp3
+*.raw
+*.dump
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
