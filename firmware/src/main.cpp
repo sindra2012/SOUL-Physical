@@ -27,8 +27,10 @@ struct TouchDebouncer {
   bool stable = false;
   uint32_t changedAt = 0;
 };
+#if SOUL_TOUCH_ENABLED
 static TouchDebouncer touchLeft{SoulBoardPins::TOUCH_LEFT};
 static TouchDebouncer touchRight{SoulBoardPins::TOUCH_RIGHT};
+#endif
 
 static void handleFaceMessage() {
   const SoulFace::FaceProtocolError result = SoulFace::applyFaceEnvelope(
@@ -65,6 +67,7 @@ static void pollSerialProtocol() {
   }
 }
 
+#if SOUL_TOUCH_ENABLED
 static bool updateTouch(TouchDebouncer& touch, uint32_t nowMs) {
   const bool reading = digitalRead(touch.pin) == HIGH;
   if (reading != touch.raw) {
@@ -93,6 +96,7 @@ static void pollTouch() {
     Serial.println("TOUCH_EVENT=RIGHT");
   }
 }
+#endif
 
 void setup() {
   Serial.begin(115200);
@@ -102,8 +106,10 @@ void setup() {
   Serial.println("Firmware role: expressive face peripheral; SOUL Core remains external.");
   Serial.println("Protocol: send one protocol 0.1 character.face JSON envelope per line.");
 
+#if SOUL_TOUCH_ENABLED
   pinMode(SoulBoardPins::TOUCH_LEFT, INPUT_PULLDOWN);
   pinMode(SoulBoardPins::TOUCH_RIGHT, INPUT_PULLDOWN);
+#endif
 
   SPI.begin(
     SoulBoardPins::TFT_SCK,
@@ -119,15 +125,19 @@ void setup() {
   face.setOperationalState(SoulFace::OperationalState::Booting, now);
   face.update(now);
   bootStartedAt = now;
+#if SOUL_TOUCH_ENABLED
   touchLeft.changedAt = now;
   touchRight.changedAt = now;
+#endif
   Serial.println("FACE_ENGINE_READY");
 }
 
 void loop() {
   const uint32_t now = millis();
   pollSerialProtocol();
+#if SOUL_TOUCH_ENABLED
   pollTouch();
+#endif
 
   if ((uint32_t)(now - bootStartedAt) >= 1200U &&
       face.state().state == SoulFace::OperationalState::Booting) {
