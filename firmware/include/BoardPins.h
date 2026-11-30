@@ -22,6 +22,11 @@ namespace SoulBoardPins {
   static constexpr uint8_t DFPLAYER_RX = 21; // ESP32 RX, receives from DFPlayer TX
   static constexpr uint8_t DFPLAYER_TX = 4;  // ESP32 TX, drives DFPlayer RX
 
-  // GPIO17/18 are intentionally left free in SOUL; HELLBOY used them
-  // for DS18B20. Consider them only after I2S and board-header review.
+  // SOUL ambient-air DS18B20 candidate; requires 4.7k pull-up to 3.3 V.
+  // Do not connect until the exact board header pad is physically verified.
+  static constexpr uint8_t AMBIENT_DS18B20_DATA = 17;
+
+  // GPIO18 is deliberately reserved for future expansion / audio review.
+  // Wi-Fi 2.4 GHz and Bluetooth LE are integrated ESP32-S3 capabilities;
+  // no external radio module or GPIO allocation is required.
 }
