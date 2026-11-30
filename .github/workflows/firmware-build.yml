@@ -21,5 +21,40 @@ jobs:
           python-version: "3.x"
       - name: Install PlatformIO
         run: python -m pip install --upgrade platformio
-      - name: Compile SOUL display bring-up
+      - name: Compile SOUL face firmware
         run: pio run -d firmware
+      - name: Package flash images and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILD_DIR="firmware/.pio/build/soul-display-bringup"
+          DIST_DIR="firmware/dist"
+          mkdir -p "$DIST_DIR"
+          find "$BUILD_DIR" -maxdepth 1 -type f -name '*.bin' -exec cp {} "$DIST_DIR/" \;
+          BOOT_APP0="$(find "$HOME/.platformio/packages" -type f -name boot_app0.bin -print -quit)"
+          if [ -n "$BOOT_APP0" ]; then
+            cp "$BOOT_APP0" "$DIST_DIR/"
+          fi
+          test -s "$DIST_DIR/firmware.bin"
+          test -s "$DIST_DIR/bootloader.bin"
+          test -s "$DIST_DIR/partitions.bin"
+          cd "$DIST_DIR"
+          sha256sum ./*.bin > SHA256SUMS.txt
+          {
+            echo "Project: SOUL Physical"
+            echo "Environment: soul-display-bringup"
+            echo "Board target: ESP32-S3 DevKitC-1 / ESP32-S3-N8R2"
+            echo "Flash size: 8MB"
+            echo "Build commit: $GITHUB_SHA"
+            echo "Build timestamp (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "Images:"
+            ls -lh ./*.bin
+            echo "Checksums: SHA256SUMS.txt"
+          } > MANIFEST.txt
+      - name: Upload flash-ready firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soul-physical-firmware-${{ github.sha }}
+          path: firmware/dist/*
+          if-no-files-found: error
+          retention-days: 30
