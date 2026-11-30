@@ -10,8 +10,9 @@ float FaceEngine::approach(float current, float target, float amount) {
 }
 
 void FaceEngine::scheduleNextBlink(uint32_t nowMs) {
-  const uint32_t jitter = ((nowMs * 1103515245UL + 12345UL) >> 16) % 1700UL;
-  nextBlinkMs_ = nowMs + 2800UL + jitter;
+  // Natural idle cadence: roughly one blink every 4.8–7.0 seconds.
+  const uint32_t jitter = ((nowMs * 1103515245UL + 12345UL) >> 16) % 2200UL;
+  nextBlinkMs_ = nowMs + 4800UL + jitter;
 }
 
 void FaceEngine::begin(uint32_t nowMs) {
@@ -27,12 +28,10 @@ bool FaceEngine::setState(const FaceState& next, uint32_t nowMs) {
 
   const bool forceBlink = next.forceBlink;
   state_ = next;
-  state_.forceBlink = false; // One-shot event: consume it exactly once.
+  state_.forceBlink = false;
   state_.intensity = clamp01(state_.intensity);
   targetGazeX_ = clampSigned(state_.gazeX);
   targetGazeY_ = clampSigned(state_.gazeY);
-  // Preserve the requested gaze in state_. Partial protocol updates must not
-  // replace it with the currently interpolated gaze position.
   state_.mouthWeight = clamp01(state_.mouthWeight);
 
   if (next.sequence != 0) lastSequence_ = next.sequence;
@@ -76,7 +75,6 @@ void FaceEngine::update(uint32_t nowMs) {
     state_.expiresAtMs = 0;
   }
 
-  // Time-based smoothing keeps gaze response consistent across frame rates.
   const float blend = 1.0f - expf(-(float)elapsed / 85.0f);
   gazeXCurrent_ = approach(gazeXCurrent_, targetGazeX_, blend);
   gazeYCurrent_ = approach(gazeYCurrent_, targetGazeY_, blend);
@@ -90,7 +88,8 @@ void FaceEngine::update(uint32_t nowMs) {
     blink_ = 0.01f;
     scheduleNextBlink(nowMs);
   } else if (blink_ > 0.0f) {
-    blink_ += (float)elapsed / 110.0f;
+    // 160 ms to close + 160 ms to reopen: slower, softer blink.
+    blink_ += (float)elapsed / 160.0f;
     if (blink_ >= 2.0f) blink_ = 0.0f;
   }
   const float blinkAmount = blink_ <= 1.0f ? blink_ : 2.0f-blink_;

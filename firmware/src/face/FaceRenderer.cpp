@@ -37,9 +37,15 @@ void FaceRenderer::clearRegion(int16_t x, int16_t y, int16_t w, int16_t h) {
 
 bool FaceRenderer::eyeChanged(const FaceState& a, const FaceState& b,
                               float blinkA, float blinkB) const {
+  // Avoid clearing/redrawing both eye panels on every 8 ms loop.
+  // Blink animation is presented in perceptual steps (~20–30 FPS).
+  const float blinkDelta = fabsf(blinkA - blinkB);
+  const bool blinkEndpoint = (blinkA <= 0.02f) != (blinkB <= 0.02f) ||
+                             (blinkA >= 0.98f) != (blinkB >= 0.98f);
+  const bool blinkFrameChanged = blinkDelta >= 0.16f || blinkEndpoint;
   return !sameFloat(a.gazeX,b.gazeX) || !sameFloat(a.gazeY,b.gazeY) ||
     a.emotion != b.emotion || !sameFloat(a.intensity,b.intensity) ||
-    !sameFloat(blinkA,blinkB);
+    blinkFrameChanged;
 }
 bool FaceRenderer::browChanged(const FaceState& a, const FaceState& b) const {
   return a.emotion != b.emotion || !sameFloat(a.intensity,b.intensity);
