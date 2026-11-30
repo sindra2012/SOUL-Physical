@@ -31,8 +31,8 @@ bool FaceEngine::setState(const FaceState& next, uint32_t nowMs) {
   state_.intensity = clamp01(state_.intensity);
   targetGazeX_ = clampSigned(state_.gazeX);
   targetGazeY_ = clampSigned(state_.gazeY);
-  state_.gazeX = gazeXCurrent_;
-  state_.gazeY = gazeYCurrent_;
+  // Preserve the requested gaze in state_. Partial protocol updates must not
+  // replace it with the currently interpolated gaze position.
   state_.mouthWeight = clamp01(state_.mouthWeight);
 
   if (next.sequence != 0) lastSequence_ = next.sequence;
